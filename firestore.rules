@@ -1,0 +1,106 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: mechanics
+// Document ID: mechanicId (usually same as uid)
+// Fields:
+//   - uid: string (required) - Firebase Auth UID
+//   - name: string (required) - Business or personal name
+//   - phone: string (required) - Contact number
+//   - specialties: list (optional) - Array of strings
+//   - location: map (required) - { lat: number, lng: number, highway: string, town: string }
+//   - rating: number (optional) - 0-5
+//   - isAvailable: bool (optional) - Availability status
+//   - createdAt: timestamp (required)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.email == "josephgathura@gmail.com";
+    }
+
+    function isValidUser(data) {
+      return data.email is string &&
+             data.displayName is string &&
+             data.lastLogin is timestamp;
+    }
+
+    function isValidMechanic(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15 &&
+             data.location is map &&
+             data.location.lat is number &&
+             data.location.lng is number &&
+             data.location.highway is string &&
+             data.createdAt is timestamp &&
+             (!('isVerified' in data) || data.isVerified is bool) &&
+             (!('isAvailable' in data) || data.isAvailable is bool);
+    }
+
+    function isValidReview(data) {
+      return data.mechanicId is string &&
+             data.userId is string &&
+             data.userName is string &&
+             data.rating is number &&
+             data.rating >= 1 && data.rating <= 5 &&
+             data.comment is string && data.comment.size() <= 500 &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /mechanics/{mechanicId} {
+      // Anyone can read mechanic profiles to find help
+      allow read: if true;
+      
+      // Only the mechanic can create their own profile, but cannot self-verify
+      allow create: if isAuthenticated() && isOwner(request.resource.data.uid) && 
+                    isValidMechanic(request.resource.data) && 
+                    (request.resource.data.isVerified == false || isAdmin());
+      
+      // Allow the owner to update everything EXCEPT verification status
+      // OR allow any authenticated user to update ONLY rating and reviewCount (for reviews)
+      // OR allow admin to update anything (e.g. isVerified)
+      allow update: if (isAdmin() && isValidMechanic(request.resource.data)) ||
+                    (isAuthenticated() && isOwner(resource.data.uid) && 
+                     isValidMechanic(request.resource.data) && 
+                     request.resource.data.uid == resource.data.uid &&
+                     request.resource.data.isVerified == resource.data.isVerified) ||
+                    (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'reviewCount', 'viewCount']));
+      
+      allow delete: if isAuthenticated() && isOwner(resource.data.uid);
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.userId && isValidReview(request.resource.data);
+      // Reviews are immutable for this demo
+      allow update, delete: if false;
+    }
+
+    match /users/{userId} {
+      // Admins can see all users to track traffic
+      allow read: if isAdmin();
+      // Users can manage their own profile
+      allow create, update: if isOwner(userId) && isValidUser(request.resource.data);
+      allow delete: if false;
+    }
+  }
+}

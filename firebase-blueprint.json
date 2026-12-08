@@ -1,0 +1,36 @@
+{
+  "entities": {
+    "Mechanic": {
+      "title": "Mechanic Profile",
+      "description": "Information about a registered mechanic in Kenya.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID of the mechanic." },
+        "name": { "type": "string", "description": "Full name or business name." },
+        "phone": { "type": "string", "description": "Contact phone number." },
+        "specialties": { "type": "array", "items": { "type": "string" }, "description": "Types of vehicles or services (e.g., Toyota, Diesel, Electrical)." },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" },
+            "highway": { "type": "string", "description": "Major highway (e.g., A104, A8)." },
+            "town": { "type": "string", "description": "Nearest town." }
+          },
+          "required": ["lat", "lng", "highway"]
+        },
+        "rating": { "type": "number", "description": "Average rating from users." },
+        "viewCount": { "type": "number", "description": "Number of times the profile has been viewed." },
+        "isAvailable": { "type": "boolean", "description": "Whether the mechanic is currently on duty." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "phone", "location"]
+    }
+  },
+  "firestore": {
+    "/mechanics/{mechanicId}": {
+      "schema": "Mechanic",
+      "description": "Collection of registered mechanics."
+    }
+  }
+}

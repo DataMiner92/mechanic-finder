@@ -1,0 +1,6 @@
+{
+  "name": "Mechanic Finder Kenya",
+  "description": "Connecting stranded motorists with trusted mechanics along major Kenyan highways. Features real-time location tracking, AI breakdown diagnostics, and easy registration for mechanics.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
